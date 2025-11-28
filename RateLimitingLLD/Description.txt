@@ -1,0 +1,48 @@
+Whats is a Rate - Limiter ?
+
+    A Rate - Limiter is a piece of code that restricts the limit of access of server for a client with in a given time window. 
+
+Without rate limiting, a single user (or a bot) could:
+
+    Overload your API or server.
+    Cause denial-of-service (DoS)-like situations.
+    Consume resources unfairly.
+    Spike infrastructure costs (e.g., autoscaling).
+
+Different Rate - Limiting Algorithams : 
+    First lets understand the common behaviour of an ratelimiter : 
+        processRequest() -> The default behaviour of every rate limiter 
+
+    1. Simple Rate Limiting Algoritham. 
+
+        The most naive solution to this problem would be to maintain a counter, that is count of requests we got for every clientId. We flush the counter to 0 when the time runs out. 
+        For simplicity lets say a user can hit a server at max 5 times/second. If we receive more than 5 requests from a client in a single second we directly not process the request, raise an exception of 
+        Try after few seconds.  
+
+        In the simple rate limiting algorithm, we maintain an hashmap of clientId, frequency. 
+        Now inorder to reset the count there are 2 things we can do as a developer 
+
+        1. Eager Initilization : We run a cron job that reset the hashMap to empty hashMap every second, this is resource heavy as a cron job keeps running as long as the server lives     
+        2. Lazy Initilization : 
+            In this we store a timestamp when ever we reset the rate count for every client 
+            When ever the request hits there are 2 things possible 
+
+            if currentTimeStamp - prevTimeStamp >= 1 -> CurrentTimeFrame 
+
+                We reset the count to 1 and process the request 
+            
+            else 
+
+                we increment the total count by 1 
+                Check the totalRateCount 
+
+                if totalRateCount <= threshold : 
+                    Process the request 
+                else 
+                    raise an exception with message : Please try after few seconds.  
+        
+        For simplicity lets implement Lazy Initialization in our code. 
+
+        Cons of this algo are : 
+
+            Higher possibility of rate burst at the boundaries. While the goal of this code is to avoid burst at any timeframe, this algo doesnt efficiently achieve this goal 
